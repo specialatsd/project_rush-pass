@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUSH PASS | 프리미엄 피트니스 & 스페셜 이벤트</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Montserrat Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+            display: ['Montserrat', 'Pretendard', 'sans-serif'],
+          },
+          colors: {
+            volt: '#CCFF00',
+            voltHover: '#B8E600',
+            darkBg: '#09090B',
+            cardBg: '#121318',
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 2.5s infinite ease-in-out',
+            'slide-up': 'slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'fade-in': 'fadeIn 0.35s ease-out forwards',
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 25px rgba(204, 255, 0, 0.35), 0 0 60px rgba(204, 255, 0, 0.1)' },
+              '50%': { boxShadow: '0 0 40px rgba(204, 255, 0, 0.65), 0 0 90px rgba(204, 255, 0, 0.25)' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(24px) scale(0.96)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 커스텀 배경 그리드 패턴 */
+    .bg-grid-pattern {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    /* 티켓 절취선 효과 */
+    .ticket-notch-left, .ticket-notch-right {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background-color: #09090B;
+      border-radius: 9999px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+    .ticket-notch-left { left: -12px; }
+    .ticket-notch-right { right: -12px; }
+
+    /* 대기시간 감소 플로팅 데미지 효과 */
+    .queue-wait-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    .wait-damage-popup {
+      position: absolute;
+      left: 50%;
+      top: -6px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-family: 'Montserrat', 'Pretendard', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 1.15rem;
+      line-height: 1;
+      color: #CCFF00;
+      text-shadow:
+        0 2px 0 #09090B,
+        -1.5px -1.5px 0 #09090B,
+        1.5px -1.5px 0 #09090B,
+        -1.5px 1.5px 0 #09090B,
+        1.5px 1.5px 0 #09090B,
+        0 0 14px rgba(204, 255, 0, 0.55);
+      animation: mapleDamageFloat 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 20;
+    }
+
+    @keyframes mapleDamageFloat {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 6px) scale(0.75);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -8px) scale(1.15);
+      }
+      65% {
+        opacity: 1;
+        transform: translate(-50%, -26px) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -40px) scale(0.92);
+      }
+    }
+  </style>
+</head>
+<body class="bg-darkBg text-white font-sans antialiased min-h-screen flex flex-col justify-between overflow-x-hidden relative selection:bg-volt selection:text-black">
+
+  <!-- =========================================================
+       상단 고정 내비게이션 바 (공통)
+  ========================================================== -->
+  <header class="fixed top-0 inset-x-0 z-40 bg-darkBg/80 backdrop-blur-xl border-b border-white/10 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+      
+      <!-- 브랜드 로고 -->
+      <button type="button" onclick="switchView('promo')" class="flex items-center gap-2.5 tracking-wider cursor-pointer focus:outline-none">
+        <span class="w-2.5 h-2.5 rounded-full bg-volt inline-block animate-pulse"></span>
+        <span class="font-display font-black italic text-lg sm:text-2xl tracking-tight text-white">
+          RUSH <span class="text-volt">PASS</span>
+        </span>
+      </button>
+
+      <!-- 데스크톱 내비게이션 메뉴 -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-zinc-300">
+        <button type="button" onclick="navigateToSection('facilities')" class="hover:text-volt transition cursor-pointer">시설안내</button>
+        <button type="button" onclick="navigateToSection('programs')" class="hover:text-volt transition cursor-pointer">프로그램</button>
+        <button type="button" onclick="navigateToSection('trainers')" class="hover:text-volt transition cursor-pointer">트레이너</button>
+        <button type="button" onclick="switchView('event')" id="nav-event-tab" class="flex items-center gap-1.5 text-white hover:text-volt transition cursor-pointer">
+          <span>이벤트</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-black bg-volt text-black rounded uppercase">HOT</span>
+        </button>
+      </nav>
+
+      <!-- 우측 CTA & 모바일 메뉴 버튼 -->
+      <div class="flex items-center gap-2.5">
+        <button 
+          type="button"
+          onclick="switchView('event')" 
+          class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-volt hover:bg-voltHover active:scale-95 text-black font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer shadow-[0_0_20px_rgba(204,255,0,0.25)]"
+        >
+          <span>무료 체험</span>
+        </button>
+
+        <!-- 모바일 햄버거 버튼 -->
+        <button 
+          type="button" 
+          onclick="toggleMobileMenu()" 
+          aria-label="메뉴 열기"
+          class="md:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 hover:text-white cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 모바일 드롭다운 메뉴 -->
+    <div id="mobile-menu" class="hidden md:hidden bg-cardBg border-b border-white/10 px-6 py-4 space-y-3">
+      <button type="button" onclick="navigateToSection('facilities'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm font-semibold text-zinc-200 hover:text-volt">시설안내</button>
+      <button type="button" onclick="navigateToSection('programs'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm font-semibold text-zinc-200 hover:text-volt">프로그램</button>
+      <button type="button" onclick="navigateToSection('trainers'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm font-semibold text-zinc-200 hover:text-volt">트레이너</button>
+      <button type="button" onclick="switchView('event'); toggleMobileMenu();" class="flex items-center gap-2 w-full text-left py-2 text-sm font-bold text-volt">
+        <span>이벤트 티켓 발급받기</span>
+        <span class="px-1.5 py-0.5 text-[10px] font-black bg-volt text-black rounded">HOT</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: 헬스장 메인 홍보 사이트 (기본 화면)
+  ========================================================== -->
+  <div id="promo-view" class="pt-16 sm:pt-20 animate-fade-in">
+
+    <!-- 1. HERO SECTION -->
+    <section class="relative min-h-[88vh] flex items-center overflow-hidden border-b border-white/10">
+      <!-- 히어로 배경 사진 -->
+      <img 
+        src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1920&q=80" 
+        onerror="this.src='https://placehold.co/1920x1080/121318/CCFF00?text=RUSH+PASS+FITNESS'"
+        alt="RUSH PASS 프리미엄 웨이트 트레이닝 존" 
+        class="absolute inset-0 w-full h-full object-cover object-center scale-105"
+      />
+      <!-- 다크 그라데이션 오버레이 -->
+      <div class="absolute inset-0 bg-gradient-to-r from-darkBg via-darkBg/85 to-darkBg/40"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-darkBg via-transparent to-darkBg/50"></div>
+
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 w-full">
+        <div class="max-w-2xl space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-volt text-xs font-bold tracking-widest uppercase">
+            <span class="w-2 h-2 rounded-full bg-volt animate-ping"></span>
+            <span>PREMIUM 24H FITNESS CLUB</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.12]">
+            한계를 넘어서는<br />
+            완벽한 공간,<br />
+            <span class="font-display italic text-volt">RUSH PASS</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl">
+            최상급 수입 머신 라인업과 데이터 기반 1:1 퍼스널 트레이닝. 
+            오직 당신의 변화와 몰입만을 위해 설계된 하이엔드 피트니스 클럽을 경험하세요.
+          </p>
+
+          <!-- 히어로 CTA 버튼 그룹 -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+            <button 
+              type="button"
+              onclick="switchView('event')" 
+              class="px-7 py-4 rounded-2xl bg-volt hover:bg-voltHover active:scale-95 text-black font-black text-base sm:text-lg transition flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_30px_rgba(204,255,0,0.35)]"
+            >
+              <span>이벤트 티켓 발급받기</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+            <button 
+              type="button" 
+              onclick="navigateToSection('facilities')" 
+              class="px-7 py-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-white font-bold text-base sm:text-lg transition flex items-center justify-center cursor-pointer"
+            >
+              시설 둘러보기
+            </button>
+          </div>
+        </div>
+
+        <!-- 핵심 스펙 바 -->
+        <div class="mt-14 sm:mt-20 grid grid-cols-3 gap-3 sm:gap-6 max-w-3xl">
+          <div class="p-4 sm:p-6 rounded-2xl bg-cardBg/80 backdrop-blur-md border border-white/10">
+            <p class="font-display font-black text-2xl sm:text-4xl text-volt">24H</p>
+            <p class="text-xs sm:text-sm text-zinc-300 font-semibold mt-1">365일 연중무휴 운영</p>
+          </div>
+          <div class="p-4 sm:p-6 rounded-2xl bg-cardBg/80 backdrop-blur-md border border-white/10">
+            <p class="font-display font-black text-2xl sm:text-4xl text-white">500<span class="text-volt text-lg sm:text-2xl">평</span></p>
+            <p class="text-xs sm:text-sm text-zinc-300 font-semibold mt-1">압도적 개방감의 대형 공간</p>
+          </div>
+          <div class="p-4 sm:p-6 rounded-2xl bg-cardBg/80 backdrop-blur-md border border-white/10">
+            <p class="font-display font-black text-2xl sm:text-4xl text-white">80<span class="text-volt text-lg sm:text-2xl">+</span></p>
+            <p class="text-xs sm:text-sm text-zinc-300 font-semibold mt-1">해머스트렝스·싸이벡스 머신</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. FACILITIES & EQUIPMENT SECTION ('시설안내') -->
+    <section id="facilities" class="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+        <div>
+          <span class="font-display font-bold text-xs tracking-widest text-volt uppercase">FACILITIES & ZONES</span>
+          <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2">
+            목적에 따라 완벽히 분리된 트레이닝 존
+          </h2>
+        </div>
+        <p class="text-sm sm:text-base text-zinc-400 max-w-md">
+          동선 겹침 없는 쾌적한 머신 배치와 호텔급 샤워실·리커버리 라운지까지 모든 디테일을 갖추었습니다.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <!-- 카드 1: 웨이트 존 -->
+        <article class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden hover:border-volt/50 transition duration-300 flex flex-col">
+          <div class="relative h-64 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=80" 
+              onerror="this.src='https://placehold.co/900x600/181920/CCFF00?text=HEAVY+WEIGHT+ZONE'"
+              alt="프리미엄 웨이트 및 프리웨이트 존" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-volt font-display text-xs font-bold">
+              ZONE 01
+            </div>
+          </div>
+          <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xl font-extrabold text-white">웨이트 트레이닝 존</h3>
+              <p class="text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                해머스트렝스 플레이트 로드 머신 풀라인업과 8개의 파워랙, 50kg까지 구비된 우레탄 덤벨 존으로 고중량 트레이닝에 최적화되어 있습니다.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-semibold text-zinc-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
+              <span>충격 흡수 전용 리프팅 플랫폼 완비</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 카드 2: 카디오 & 펑셔널 존 -->
+        <article class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden hover:border-volt/50 transition duration-300 flex flex-col">
+          <div class="relative h-64 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=900&q=80" 
+              onerror="this.src='https://placehold.co/900x600/181920/CCFF00?text=CARDIO+FUNCTIONAL+ZONE'"
+              alt="카디오 및 펑셔널 트레이닝 존" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-volt font-display text-xs font-bold">
+              ZONE 02
+            </div>
+          </div>
+          <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xl font-extrabold text-white">카디오 & 펑셔널 존</h3>
+              <p class="text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                천국의 계단(스텝밀) 8대, 무동력 트레드밀, 컨셉2 로잉머신과 함께 25m 인조잔디 트랙에서 다이나믹한 컨디셔닝 훈련이 가능합니다.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-semibold text-zinc-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
+              <span>실시간 심박수 연동 스마트 카디오 시스템</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 카드 3: 프라이빗 PT & 리커버리 라운지 -->
+        <article class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden hover:border-volt/50 transition duration-300 flex flex-col">
+          <div class="relative h-64 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=900&q=80" 
+              onerror="this.src='https://placehold.co/900x600/181920/CCFF00?text=PRIVATE+RECOVERY+LOUNGE'"
+              alt="프라이빗 PT 스튜디오 및 리커버리 라운지" 
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-volt font-display text-xs font-bold">
+              ZONE 03
+            </div>
+          </div>
+          <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xl font-extrabold text-white">프라이빗 PT & 리커버리 라운지</h3>
+              <p class="text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                최신형 인바디 970 체성분 분석실과 근막 이완 폼롤러·마사지건 존, 그리고 프리미엄 어메니티가 비치된 개별 부스형 샤워실을 제공합니다.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-semibold text-zinc-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
+              <span>개인 락커 및 항균 운동복·타월 무제한 지원</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. TRAINING PROGRAMS SECTION ('프로그램') -->
+    <section id="programs" class="py-20 sm:py-28 bg-white/[0.02] border-y border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <span class="font-display font-bold text-xs tracking-widest text-volt uppercase">TRAINING PROGRAMS</span>
+          <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2">
+            검증된 커리큘럼으로 만드는 확실한 결과
+          </h2>
+          <p class="text-sm sm:text-base text-zinc-400 mt-3">
+            초보자부터 바디프로필·대회 준비까지, 개인별 체형과 목표에 맞춘 과학적 트레이닝을 제안합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+          <!-- 프로그램 1 -->
+          <div class="rounded-3xl bg-cardBg border border-white/10 p-7 sm:p-8 flex flex-col justify-between hover:border-white/25 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-white/10 text-zinc-200 text-xs font-bold">맞춤 집중 케어</span>
+                <span class="font-display font-bold text-sm text-volt">50 MIN / SESSION</span>
+              </div>
+              <h3 class="text-2xl font-black text-white mt-5">1:1 퍼스널 트레이닝</h3>
+              <p class="text-sm text-zinc-400 mt-2">
+                인바디 및 체형 불균형 정밀 측정을 바탕으로 나만을 위한 100% 맞춤형 운동 루틴과 식단을 설계합니다.
+              </p>
+              <ul class="mt-6 space-y-3 text-sm text-zinc-300">
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>주 2~3회 전담 코치 1:1 밀착 코칭</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>카카오톡 실시간 식단 피드백 & 홈트 가이드</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>PT 등록 기간 중 헬스장 전 시설 무료 이용</span>
+                </li>
+              </ul>
+            </div>
+            <div class="mt-8 pt-6 border-t border-white/10 flex items-center justify-between">
+              <div>
+                <span class="text-xs text-zinc-400 block">회당 최저</span>
+                <span class="font-display font-black text-2xl text-white">55,000<span class="text-sm font-sans font-normal text-zinc-400">원~</span></span>
+              </div>
+              <button type="button" onclick="switchView('event')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-volt hover:text-black text-white text-xs font-extrabold transition cursor-pointer">
+                무료 체험권 받기
+              </button>
+            </div>
+          </div>
+
+          <!-- 프로그램 2 (추천 하이라이트) -->
+          <div class="rounded-3xl bg-cardBg border-2 border-volt p-7 sm:p-8 flex flex-col justify-between relative shadow-[0_0_40px_rgba(204,255,0,0.12)]">
+            <div class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-volt text-black text-xs font-black tracking-wider">
+              MOST POPULAR
+            </div>
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-volt/15 text-volt text-xs font-bold">고강도 체지방 연소</span>
+                <span class="font-display font-bold text-sm text-volt">60 MIN / CLASS</span>
+              </div>
+              <h3 class="text-2xl font-black text-white mt-5">그룹 HIIT & 컨디셔닝</h3>
+              <p class="text-sm text-zinc-400 mt-2">
+                최대 8명 소수정예 그룹으로 진행되는 고강도 인터벌 트레이닝. 지루할 틈 없는 에너지로 폭발적인 칼로리를 소모합니다.
+              </p>
+              <ul class="mt-6 space-y-3 text-sm text-zinc-300">
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>매일 오전·오후 6타임 자유 예약 수강</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>심박수 모니터 연동 실시간 소모 칼로리 측정</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>초보자 맞춤형 스케일링(강도 조절) 적용</span>
+                </li>
+              </ul>
+            </div>
+            <div class="mt-8 pt-6 border-t border-white/10 flex items-center justify-between">
+              <div>
+                <span class="text-xs text-zinc-400 block">월 무제한 패스</span>
+                <span class="font-display font-black text-2xl text-volt">189,000<span class="text-sm font-sans font-normal text-zinc-300">원</span></span>
+              </div>
+              <button type="button" onclick="switchView('event')" class="px-4 py-2.5 rounded-xl bg-volt hover:bg-voltHover text-black text-xs font-extrabold transition cursor-pointer">
+                1일 무료 체험하기
+              </button>
+            </div>
+          </div>
+
+          <!-- 프로그램 3 -->
+          <div class="rounded-3xl bg-cardBg border border-white/10 p-7 sm:p-8 flex flex-col justify-between hover:border-white/25 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-white/10 text-zinc-200 text-xs font-bold">12주 완성 프로젝트</span>
+                <span class="font-display font-bold text-sm text-volt">12 WEEKS</span>
+              </div>
+              <h3 class="text-2xl font-black text-white mt-5">바디프로필 & 대회 준비</h3>
+              <p class="text-sm text-zinc-400 mt-2">
+                라운드숄더·거북목 교정부터 인생 최고의 바디프로필 및 피트니스 대회 출전까지, 12주 단계별 로드맵으로 완벽한 바디라인을 완성합니다.
+              </p>
+              <ul class="mt-6 space-y-3 text-sm text-zinc-300">
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>3D 체형 분석기 기반 관절 가동성 & 코어 강화</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>제휴 프리미엄 스튜디오 바디프로필 촬영권 할인</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-volt shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                  <span>목표 달성 시 회원권 1개월 추가 리워드</span>
+                </li>
+              </ul>
+            </div>
+            <div class="mt-8 pt-6 border-t border-white/10 flex items-center justify-between">
+              <div>
+                <span class="text-xs text-zinc-400 block">12주 패키지</span>
+                <span class="font-display font-black text-2xl text-white">1,490,000<span class="text-sm font-sans font-normal text-zinc-400">원</span></span>
+              </div>
+              <button type="button" onclick="switchView('event')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-volt hover:text-black text-white text-xs font-extrabold transition cursor-pointer">
+                상담 & 티켓 발급
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TRAINERS ('트레이너') -->
+    <section id="trainers" class="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-12">
+        <span class="font-display font-bold text-xs tracking-widest text-volt uppercase">HEAD COACHES</span>
+        <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white mt-2">
+          실력으로 증명하는 마스터 트레이너진
+        </h2>
+      </div>
+
+      <!-- 트레이너 카드 3인 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 mb-20">
+        <!-- 트레이너 1 -->
+        <div class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden">
+          <div class="relative h-80 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?auto=format&fit=crop&w=800&q=80" 
+              onerror="this.src='https://placehold.co/800x900/181920/CCFF00?text=COACH+KANG'"
+              alt="강도현 헤드 코치" 
+              class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-cardBg via-transparent to-transparent"></div>
+            <div class="absolute bottom-4 left-6">
+              <span class="px-2.5 py-1 rounded-md bg-volt text-black text-[11px] font-black">HEAD DIRECTOR</span>
+              <h3 class="text-xl font-black text-white mt-1.5">강도현 총괄 팀장</h3>
+              <p class="text-xs text-zinc-300 mt-0.5">스포츠의학 석사 · 내추럴 피지크 그랑프리</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 트레이너 2 -->
+        <div class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden">
+          <div class="relative h-80 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=800&q=80" 
+              onerror="this.src='https://placehold.co/800x900/181920/CCFF00?text=COACH+HAN'"
+              alt="한서윤 마스터 코치" 
+              class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-cardBg via-transparent to-transparent"></div>
+            <div class="absolute bottom-4 left-6">
+              <span class="px-2.5 py-1 rounded-md bg-white/15 backdrop-blur-md text-volt text-[11px] font-black">BODY STYLING</span>
+              <h3 class="text-xl font-black text-white mt-1.5">한서윤 마스터 코치</h3>
+              <p class="text-xs text-zinc-300 mt-0.5">체형교정·재활 전문가 · 비키니 프로 카드 보유</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 트레이너 3 -->
+        <div class="group rounded-3xl bg-cardBg border border-white/10 overflow-hidden">
+          <div class="relative h-80 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80" 
+              onerror="this.src='https://placehold.co/800x900/181920/CCFF00?text=COACH+JUNG'"
+              alt="정우진 퍼포먼스 코치" 
+              class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-cardBg via-transparent to-transparent"></div>
+            <div class="absolute bottom-4 left-6">
+              <span class="px-2.5 py-1 rounded-md bg-white/15 backdrop-blur-md text-volt text-[11px] font-black">STRENGTH & HIIT</span>
+              <h3 class="text-xl font-black text-white mt-1.5">정우진 퍼포먼스 코치</h3>
+              <p class="text-xs text-zinc-300 mt-0.5">NSCA-CSCS 공인 스트렝스 코치 · 크로스핏 Lv.2</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 스페셜 이벤트 프로모션 배너 -->
+      <div class="rounded-3xl bg-gradient-to-br from-cardBg via-cardBg to-volt/15 border border-volt/30 p-8 sm:p-12 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div class="space-y-3 text-center lg:text-left">
+          <span class="inline-block px-3 py-1 rounded-full bg-volt text-black text-xs font-black tracking-wider uppercase">
+            LIMITED SPECIAL PASS
+          </span>
+          <h3 class="text-2xl sm:text-3xl font-black text-white">
+            지금 바로 <span class="text-volt">1일 무료 이용권 & 인바디 측정권</span>을 받아보세요!
+          </h3>
+          <p class="text-sm text-zinc-300">
+            전 시설 및 프리미엄 리커버리 라운지 자유 이용 · 1인 1매 선착순 한정 발급
+          </p>
+        </div>
+        <button 
+          type="button"
+          onclick="switchView('event')" 
+          class="shrink-0 px-8 py-4 rounded-2xl bg-volt hover:bg-voltHover active:scale-95 text-black font-black text-lg transition flex items-center gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(204,255,0,0.3)]"
+        >
+          <span>이벤트 티켓 발급받기</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 홍보 페이지 푸터 -->
+    <footer class="border-t border-white/10 py-10 px-4 sm:px-6 lg:px-8 text-xs text-zinc-400">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
+          <span class="font-display font-black italic text-base text-white">RUSH <span class="text-volt">PASS</span></span>
+          <span class="hidden sm:inline text-zinc-600">|</span>
+          <span class="text-zinc-400">한계를 넘어서는 하이엔드 피트니스 & 퍼포먼스 클럽</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-5 font-semibold text-zinc-300">
+          <button type="button" onclick="navigateToSection('facilities')" class="hover:text-volt transition cursor-pointer">시설안내</button>
+          <button type="button" onclick="navigateToSection('programs')" class="hover:text-volt transition cursor-pointer">프로그램</button>
+          <button type="button" onclick="navigateToSection('trainers')" class="hover:text-volt transition cursor-pointer">트레이너</button>
+          <button type="button" onclick="switchView('event')" class="text-volt hover:underline transition cursor-pointer">이벤트</button>
+        </div>
+
+        <p class="text-zinc-500">© 2026 RUSH PASS. All rights reserved.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: 이벤트 티켓 발급 & 실시간 대기열 페이지 (1,500명 고정)
+  ========================================================== -->
+  <div id="event-view" class="hidden flex-1 flex flex-col justify-between pt-20 bg-grid-pattern relative min-h-screen animate-fade-in">
+    
+    <!-- 은은한 배경 네온 라이트 효과 -->
+    <div class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden">
+      <div class="w-[340px] h-[340px] sm:w-[540px] sm:h-[540px] rounded-full bg-volt/10 blur-[120px]"></div>
+    </div>
+
+    <!-- 상단 돌아가기 바 -->
+    <div class="w-full max-w-5xl mx-auto px-6 pt-4 z-10 flex items-center justify-start">
+      <button 
+        type="button" 
+        onclick="switchView('promo')" 
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+        </svg>
+        <span>메인으로 돌아가기</span>
+      </button>
+    </div>
+
+    <!-- 메인 중앙 영역: 발급 버튼 + 실시간 대기열 카드 -->
+    <main id="main-stage" class="flex-1 flex flex-col items-center justify-center px-6 py-10 z-10 w-full max-w-xl mx-auto text-center">
+      
+      <!-- 이벤트 상단 뱃지 & 타이틀 -->
+      <div class="mb-6 space-y-3">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-volt text-xs font-bold tracking-widest uppercase">
+          <span>SPECIAL EVENT PASS</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
+          1일 무료 이용권 &<br class="sm:hidden" /> 인바디 정밀 측정권
+        </h2>
+        <p class="text-sm text-zinc-400 font-normal">
+          선착순 한정 수량 소진 시 이벤트가 자동 종료됩니다.
+        </p>
+      </div>
+
+      <!-- 대기열 진입 전: 단일 "발급받기" 버튼 -->
+      <div id="entry-action-box" class="w-full flex flex-col items-center">
+        <div class="relative my-4 flex flex-col items-center justify-center w-full">
+          <button 
+            id="issue-btn"
+            type="button"
+            onclick="handleIssueTicket()"
+            class="group relative w-64 sm:w-72 h-20 sm:h-24 rounded-2xl bg-volt hover:bg-voltHover active:scale-95 text-black font-black text-2xl sm:text-3xl tracking-tight transition-all duration-200 flex items-center justify-center gap-3 animate-pulse-glow cursor-pointer select-none focus:outline-none focus:ring-4 focus:ring-volt/40"
+          >
+            <span id="btn-text">발급받기</span>
+            <!-- 화살표 아이콘 -->
+            <svg id="btn-icon" class="w-7 h-7 transition-transform duration-200 group-hover:translate-x-1.5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+            <!-- 로딩 스피너 (클릭 시 활성화) -->
+            <svg id="btn-spinner" class="hidden animate-spin w-7 h-7 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 대기열 진입 후: 실시간 대기열 상태 패널 (대기 인원 + 예상 대기 시간 초단위 집중) -->
+      <div id="queue-panel" class="hidden w-full rounded-3xl bg-cardBg/95 border border-volt/40 p-6 sm:p-8 text-left shadow-[0_0_45px_rgba(204,255,0,0.14)] animate-slide-up">
+        <div class="flex items-center gap-2.5 pb-4 border-b border-white/10">
+          <span class="w-2.5 h-2.5 rounded-full bg-volt animate-ping"></span>
+          <span class="text-sm sm:text-base font-extrabold text-volt tracking-wide">실시간 대기열 발생 중</span>
+        </div>
+
+        <!-- 핵심 대기 지표: 내 앞 대기 인원 & 예상 대기 시간(초) -->
+        <div class="grid grid-cols-2 gap-3.5 my-6">
+          <div class="p-5 rounded-2xl bg-darkBg/90 border border-white/10 text-center">
+            <p class="text-xs text-zinc-400 font-semibold">내 앞 대기 인원</p>
+            <p class="font-display font-black text-3xl sm:text-4xl text-white mt-1.5">
+              <span id="queue-ahead-count">1,500</span><span class="text-base font-sans font-bold text-zinc-300 ml-0.5">명</span>
+            </p>
+          </div>
+          <div class="p-5 rounded-2xl bg-darkBg/90 border border-volt/30 text-center">
+            <p class="text-xs text-zinc-400 font-semibold">예상 대기 시간</p>
+            <p class="font-display font-black text-3xl sm:text-4xl text-volt mt-1.5">
+              <span class="queue-wait-wrapper">
+                <span id="queue-wait-seconds">100</span><span class="text-base font-sans font-bold text-zinc-200 ml-0.5">초</span>
+              </span>
+            </p>
+
+          </div>
+        </div>
+
+        <!-- 진행률 바 -->
+        <div class="space-y-2 mb-5">
+          <div class="flex justify-between text-xs font-semibold">
+            <span id="queue-status-label" class="text-zinc-300">순번에 따라 자동으로 입장 처리됩니다.</span>
+            <span id="queue-progress-text" class="font-display text-volt">0%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-darkBg border border-white/10 overflow-hidden">
+            <div id="queue-progress-bar" class="h-full bg-volt rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- 대기 취소 버튼 -->
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
+          <span>새로고침 시 대기 순번이 초기화됩니다.</span>
+          <button type="button" onclick="cancelWaitingQueue()" class="text-zinc-400 hover:text-red-400 underline cursor-pointer">
+            대기열 나가기
+          </button>
+        </div>
+      </div>
+
+      <!-- 잔여 티켓 수량 인디케이터 -->
+      <div class="mt-7 flex items-center justify-center gap-2 text-xs sm:text-sm text-zinc-400 bg-white/[0.03] border border-white/[0.06] px-4 py-2 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>실시간 잔여 수량</span>
+        <span class="text-white font-bold font-display" id="remaining-count">0</span>
+        <span class="text-zinc-500">/ <span id="total-count">0</span>매</span>
+      </div>
+
+    </main>
+
+    <!-- 하단 심플 푸터 -->
+    <footer class="w-full pb-6 px-6 text-center z-10">
+      <p class="text-[11px] text-zinc-600">
+        © 2026 RUSH PASS. 본 이벤트는 1인 1매 한정 발급됩니다.
+      </p>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       발급 완료 티켓 모달 (초기 숨김 상태)
+  ========================================================== -->
+  <div id="ticket-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md">
+    <div class="w-full max-w-sm animate-slide-up flex flex-col items-center">
+      
+      <!-- 디지털 티켓 카드 본체 -->
+      <div class="w-full rounded-3xl bg-cardBg border border-white/15 overflow-hidden shadow-2xl relative">
+        
+        <!-- 티켓 상단 헤더 (네온 라임 포인트) -->
+        <div class="bg-volt text-black px-6 py-5 flex justify-between items-start">
+          <div>
+            <p class="font-display font-black italic text-xs tracking-widest uppercase opacity-80">RUSH PASS</p>
+            <h2 class="text-xl font-black tracking-tight mt-0.5">VIP 1일 무료 이용권</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-black text-volt text-[11px] font-bold tracking-wider">
+            발급완료
+          </span>
+        </div>
+
+        <!-- 티켓 중단 상세 정보 -->
+        <div class="p-6 space-y-4 relative">
+          <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+            <span class="text-xs text-zinc-400">이벤트 혜택</span>
+            <span class="text-sm font-bold text-white">헬스 1일권 + 인바디 측정</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-white/10 pb-3.5">
+            <span class="text-xs text-zinc-400">티켓 번호</span>
+            <span id="ticket-serial" class="font-display font-bold text-sm text-volt tracking-wider">RP-2026-8492</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-xs text-zinc-400">발급 일시</span>
+            <span id="ticket-date" class="text-xs font-medium text-zinc-300">2026.12.14 14:00</span>
+          </div>
+        </div>
+
+        <!-- 절취선 디바이더 -->
+        <div class="relative flex items-center justify-center my-1">
+          <div class="ticket-notch-left"></div>
+          <div class="w-full border-t-2 border-dashed border-white/15 mx-4"></div>
+          <div class="ticket-notch-right"></div>
+        </div>
+
+        <!-- 티켓 하단 바코드 & 안내 영역 -->
+        <div class="p-6 pt-4 flex flex-col items-center text-center bg-black/20">
+          <!-- 동적 바코드 컨테이너 -->
+          <div class="bg-white p-3 rounded-xl w-full flex flex-col items-center justify-center shadow-inner">
+            <svg id="barcode-svg" class="w-full h-12" viewBox="0 0 240 50" preserveAspectRatio="none"></svg>
+            <span id="barcode-text" class="text-[11px] font-mono font-bold text-black tracking-[0.25em] mt-1">RP-2026-8492</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 mt-3.5 leading-relaxed">
+            인포데스크에 본 티켓 화면 또는 저장된 이미지를 제시해 주세요.<br/>
+            (전 지점 및 라운지 이용 가능 / 1인 1매 한정)
+          </p>
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 그룹 -->
+      <div class="w-full grid grid-cols-2 gap-3 mt-4">
+        <button 
+          type="button" 
+          onclick="downloadTicketImage()"
+          class="py-3.5 px-4 rounded-2xl bg-volt hover:bg-voltHover active:scale-95 text-black font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>이미지 저장</span>
+        </button>
+        <button 
+          type="button" 
+          onclick="closeTicketModal()"
+          class="py-3.5 px-4 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white font-bold text-sm transition cursor-pointer"
+        >
+          닫기
+        </button>
+      </div>
+
+      <!-- 토스트 알림 (이미지 저장 완료 피드백용) -->
+      <div id="toast-msg" class="opacity-0 transition-opacity duration-300 mt-3 px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+        티켓 이미지가 기기에 저장되었습니다!
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 이미지 저장용 숨김 Canvas -->
+  <canvas id="ticket-canvas" width="600" height="820" class="hidden"></canvas>
+
+  <script>
+    // 티켓 및 화면 상태 관리 변수
+    let isQueueCompleting = false;
+    let isFinalizingTicket = false;
+    let remainingTickets = 27;
+    let isIssuing = false;
+    let currentTicketData = {
+      serial: '',
+      issuedAt: ''
+    };
+
+    // 가상 대기열 상태 관리 변수 (1,500명 고정)
+    // const FIXED_QUEUE_USERS = 1500;
+    const FIXED_QUEUE_USERS = 0; // for the k6 test
+    let initialAheadCount = FIXED_QUEUE_USERS;
+    let remainingAheadCount = 0;
+    let queuePollTimer = null;
+    let lastQueueTickAt = 0;
+    let pendingTicketMeta = null;
+
+    /**
+     * 뷰 전환 함수 ('promo': 메인 홍보 사이트 / 'event': 이벤트 티켓 발급 페이지)
+     */
+    function switchView(viewName) {
+      const promoView = document.getElementById('promo-view');
+      const eventView = document.getElementById('event-view');
+      const navEventTab = document.getElementById('nav-event-tab');
+
+      if (viewName === 'event') {
+        promoView.classList.add('hidden');
+        eventView.classList.remove('hidden');
+        if (navEventTab) navEventTab.classList.add('text-volt');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        eventView.classList.add('hidden');
+        promoView.classList.remove('hidden');
+        if (navEventTab) navEventTab.classList.remove('text-volt');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /**
+     * 홍보 페이지 내 특정 섹션으로 부드럽게 스크롤 이동
+     */
+    function navigateToSection(sectionId) {
+      const promoView = document.getElementById('promo-view');
+      if (promoView.classList.contains('hidden')) {
+        switchView('promo');
+        setTimeout(() => {
+          const el = document.getElementById(sectionId);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 50);
+      } else {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    /**
+     * 모바일 드롭다운 메뉴 토글
+     */
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      menu.classList.toggle('hidden');
+    }
+
+    /**
+     * 고유 시리얼 번호 생성 (예: RP-2026-4918)
+     */
+    function generateSerialNumber() {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      return `RP-2026-${randomNum}`;
+    }
+
+    /**
+     * 현재 날짜 및 시간 포맷팅 (YYYY.MM.DD HH:MM)
+     */
+    function getFormattedDateTime() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      return `${year}.${month}.${day} ${hours}:${minutes}`;
+    }
+
+    /**
+     * SVG 바코드 패턴 동적 생성
+     */
+    function renderBarcodeSVG(seedText) {
+      const svg = document.getElementById('barcode-svg');
+      svg.innerHTML = '';
+      let x = 6;
+      for (let i = 0; i < 42; i++) {
+        const charCode = seedText.charCodeAt(i % seedText.length);
+        const width = ((charCode + i * 7) % 3) + 1.5;
+        const gap = ((charCode + i * 3) % 3) + 2;
+        if (x + width > 234) break;
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x);
+        rect.setAttribute('y', '2');
+        rect.setAttribute('width', width);
+        rect.setAttribute('height', '46');
+        rect.setAttribute('fill', '#09090B');
+        svg.appendChild(rect);
+
+        x += width + gap;
+      }
+    }
+
+    /**
+     * 페이지 로드 시 실제 WAS 누적 발급 수량 동기화
+     */
+    async function syncPublicServiceStatus() {
+      try {
+        const res = await fetch('/api/coupons');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const unissued =
+          typeof data.remaining_count === 'number'
+            ? data.remaining_count
+            : Number(data.counts?.unissued_count ?? 0);
+
+        remainingTickets = Math.max(0, unissued);
+
+        const countEl = document.getElementById('remaining-count');
+        if (countEl) countEl.textContent = remainingTickets;
+
+        const totalEl = document.getElementById('total-count');
+        if (totalEl && typeof data.counts?.total_count === 'number') {
+          totalEl.textContent = data.counts.total_count;
+        }
+      } catch (err) {
+        // 백엔드 미연결 로컬 단독 미리보기 시 기본값 유지
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncPublicServiceStatus();
+      setInterval(syncPublicServiceStatus, 1000);
+    });
+
+    let prevWaitSeconds = null;
+
+    function spawnWaitDecreasePopup(diffSeconds) {
+      const waitEl = document.getElementById('queue-wait-seconds');
+      if (!waitEl) return;
+
+      const container = waitEl.closest('.queue-wait-wrapper') || waitEl.parentElement;
+      if (!container) return;
+
+      const popup = document.createElement('span');
+      popup.className = 'wait-damage-popup';
+      popup.textContent = `-${diffSeconds.toLocaleString()}초`;
+
+      container.appendChild(popup);
+      popup.addEventListener('animationend', () => popup.remove(), { once: true });
+    }
+
+    function applySoldOutState(customMessage = '이벤트 쿠폰이 모두 소진되어 발급이 종료되었습니다.') {
+      remainingTickets = 0;
+
+      const countEl = document.getElementById('remaining-count');
+      if (countEl) countEl.textContent = '0';
+
+      const statusLabel = document.getElementById('queue-status-label');
+      if (statusLabel) statusLabel.textContent = customMessage;
+
+      const btn = document.getElementById('issue-btn');
+      const btnText = document.getElementById('btn-text');
+      const btnIcon = document.getElementById('btn-icon');
+      const btnSpinner = document.getElementById('btn-spinner');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.remove('animate-pulse-glow', 'bg-volt', 'hover:bg-voltHover', 'cursor-pointer');
+        btn.classList.add('bg-zinc-700', 'text-zinc-400', 'cursor-not-allowed', 'opacity-70');
+      }
+      if (btnText) btnText.textContent = '이벤트 종료';
+      if (btnIcon) btnIcon.classList.add('hidden');
+      if (btnSpinner) btnSpinner.classList.add('hidden');
+    }
+
+    /**
+     * 대기열 UI 숫자(남은 인원, 초단위 예상 대기 시간) 및 프로그레스 바 렌더링
+     */
+    function updateQueuePanelUI(statusData) {
+      const throughput = Math.max(1, Number(statusData.total_throughput_per_sec || 15));
+
+      const waitSeconds = remainingAheadCount <= 0
+        ? 0
+        : Math.max(1, Math.ceil(remainingAheadCount / throughput));
+
+      // 이전 대기시간보다 줄어든 경우에만 데미지 팝업 출력
+      if (prevWaitSeconds !== null && waitSeconds < prevWaitSeconds) {
+        spawnWaitDecreasePopup(prevWaitSeconds - waitSeconds);
+      }
+      prevWaitSeconds = waitSeconds;
+
+      const progressPct = Math.min(
+        100,
+        Math.max(0, Math.round(((initialAheadCount - remainingAheadCount) / initialAheadCount) * 100))
+      );
+
+      document.getElementById('queue-ahead-count').textContent = remainingAheadCount.toLocaleString();
+      document.getElementById('queue-wait-seconds').textContent = waitSeconds.toLocaleString();
+
+      document.getElementById('queue-progress-bar').style.width = `${progressPct}%`;
+      document.getElementById('queue-progress-text').textContent = `${progressPct}%`;
+      document.getElementById('queue-status-label').textContent =
+        remainingAheadCount <= 0
+          ? '입장 순서가 되었습니다! VIP 티켓을 발급합니다...'
+          : '순번에 따라 자동으로 입장 처리됩니다.';
+    }
+    
+    /**
+     * 1초마다 WAS에서 현재 클러스터 처리량(Pod 개수 반영)을 조회해 대기 인원과 남은 시간을 실시간 차감
+     */
+    async function pollVirtualQueueStep() {
+      const now = Date.now();
+      const elapsedSec = Math.max(0.5, (now - lastQueueTickAt) / 1000);
+      lastQueueTickAt = now;
+
+      let statusData = {
+        total_throughput_per_sec: 15,
+      };
+
+      try {
+        const res = await fetch(`/api/user/queue/status?ahead_count=${remainingAheadCount}`);
+        if (res.ok) {
+          statusData = await res.json();
+        }
+      } catch (err) {
+        // 네트워크 일시 지연 시 직전 기본 처리량으로 계속 진행
+      }
+
+      const throughput = Math.max(1, Number(statusData.total_throughput_per_sec || 15));
+      const processedNow = Math.max(1, Math.round(throughput * elapsedSec));
+      remainingAheadCount = Math.max(0, remainingAheadCount - processedNow);
+
+      updateQueuePanelUI(statusData);
+
+      if (remainingAheadCount <= 0 && !isQueueCompleting) {
+        isQueueCompleting = true;
+        if (queuePollTimer) {
+          clearInterval(queuePollTimer);
+          queuePollTimer = null;
+        }
+        setTimeout(() => {
+          finalizeQueueAndIssueTicket();
+        }, 450);
+      }
+    }
+
+    /**
+     * 대기열 통과 완료 시 실제 티켓 모달 오픈
+     */
+    function finalizeTicketIssuance() {
+      if (!pendingTicketMeta) return;
+
+      const { serial, issuedAt } = pendingTicketMeta;
+      currentTicketData = { serial, issuedAt };
+
+      document.getElementById('ticket-serial').textContent = serial;
+      document.getElementById('ticket-date').textContent = issuedAt;
+      document.getElementById('barcode-text').textContent = serial;
+      renderBarcodeSVG(serial);
+
+      if (remainingTickets > 1) {
+        remainingTickets -= 1;
+        document.getElementById('remaining-count').textContent = remainingTickets;
+      }
+
+      // UI를 초기 발급 버튼 상태로 복구하면서 모달 표시
+      document.getElementById('queue-panel').classList.add('hidden');
+      document.getElementById('entry-action-box').classList.remove('hidden');
+      document.getElementById('ticket-modal').classList.remove('hidden');
+      pendingTicketMeta = null;
+      isIssuing = false;
+    }
+
+    /**
+     * 대기열 취소 (초기 화면 복귀)
+     */
+    function cancelWaitingQueue() {
+      if (queuePollTimer) {
+        clearInterval(queuePollTimer);
+        queuePollTimer = null;
+      }
+      pendingTicketMeta = null;
+      isIssuing = false;
+      document.getElementById('queue-panel').classList.add('hidden');
+      document.getElementById('entry-action-box').classList.remove('hidden');
+    }
+
+    /**
+     * "발급받기" 버튼 클릭 핸들러 -> 1,500명 가상 대기열 진입 후 1초 폴링 시작
+     */
+    async function handleIssueTicket() {
+      if (isIssuing) return;
+
+      // 이미 잔여 수량이 0이면 대기열 진입 없이 종료 처리
+      if (remainingTickets <= 0) {
+        applySoldOutState('선착순 이벤트가 종료되었습니다. 다음 이벤트를 기대해 주세요!');
+        alert('이벤트가 종료되었습니다. (잔여 쿠폰 0개)');
+        return;
+      }
+
+      isIssuing = true;
+      prevWaitSeconds = null;
+
+      const btn = document.getElementById('issue-btn');
+      const btnText = document.getElementById('btn-text');
+      const btnIcon = document.getElementById('btn-icon');
+      const btnSpinner = document.getElementById('btn-spinner');
+
+      if (btn) btn.classList.remove('animate-pulse-glow');
+      if (btnText) btnText.textContent = '대기열 진입 중...';
+      if (btnIcon) btnIcon.classList.add('hidden');
+      if (btnSpinner) btnSpinner.classList.remove('hidden');
+
+      try {
+        // 대기열 인원이 0 이하면 가상 대기열 없이 즉시 실제 쿠폰 발급(POST /api/coupons/issue) 실행
+        if (FIXED_QUEUE_USERS <= 0) {
+          await finalizeQueueAndIssueTicket();
+          return;
+        }
+
+        // 대기열이 끝난 뒤 실제 발급 때 쓸 기본 메타데이터만 준비 (이 시점에는 DB UPDATE 안 함)
+        pendingTicketMeta = {
+          serial: generateSerialNumber(),
+          issuedAt: getFormattedDateTime(),
+        };
+
+        const initialCapacity = {
+          total_throughput_per_sec: 15,
+        };
+
+        initialAheadCount = FIXED_QUEUE_USERS;
+        remainingAheadCount = FIXED_QUEUE_USERS;
+        lastQueueTickAt = Date.now();
+
+        const entryBox = document.getElementById('entry-action-box');
+        const queuePanel = document.getElementById('queue-panel');
+        if (entryBox) entryBox.classList.add('hidden');
+        if (queuePanel) queuePanel.classList.remove('hidden');
+
+        if (typeof updateQueuePanelUI === 'function') {
+          updateQueuePanelUI(initialCapacity);
+        }
+
+        if (queuePollTimer) clearInterval(queuePollTimer);
+        if (typeof pollVirtualQueueStep === 'function') {
+          queuePollTimer = setInterval(pollVirtualQueueStep, 1000);
+        }
+      } catch (error) {
+        console.error('대기열 진입 처리 중 오류 발생:', error);
+        alert('대기열 진입 중 오류가 발생했습니다.');
+        isIssuing = false;
+      } finally {
+        if (remainingTickets > 0) {
+          if (btn) btn.classList.add('animate-pulse-glow');
+          if (btnText) btnText.textContent = '발급받기';
+          if (btnIcon) btnIcon.classList.remove('hidden');
+          if (btnSpinner) btnSpinner.classList.add('hidden');
+        }
+      }
+    }
+
+    /**
+     * 대기열 카운트다운이 끝난 시점에 호출하여 실제 쿠폰 발급(DB UPDATE) 및 잔여 수량 갱신
+     */
+    async function finalizeQueueAndIssueTicket() {
+      if (isFinalizingTicket) return;
+      isFinalizingTicket = true;
+
+      if (queuePollTimer) {
+        clearInterval(queuePollTimer);
+        queuePollTimer = null;
+      }
+
+      let serial = pendingTicketMeta?.serial || generateSerialNumber();
+      let issuedAt = pendingTicketMeta?.issuedAt || getFormattedDateTime();
+      pendingTicketMeta = null;
+
+      const modalEl = document.getElementById('ticket-modal');
+      const queuePanel = document.getElementById('queue-panel');
+      const entryBox = document.getElementById('entry-action-box');
+
+      try {
+        const response = await fetch('/api/coupons/issue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          const soldOutMsg = errData.detail || '이벤트 쿠폰이 모두 소진되어 발급이 종료되었습니다.';
+
+          // 티켓 모달은 띄우지 않고 닫힌 상태 유지
+          if (modalEl) modalEl.classList.add('hidden');
+          if (queuePanel) queuePanel.classList.add('hidden');
+          if (entryBox) entryBox.classList.remove('hidden');
+
+          if (typeof syncPublicServiceStatus === 'function') {
+            await syncPublicServiceStatus();
+          }
+          if (typeof applySoldOutState === 'function') {
+            applySoldOutState(soldOutMsg);
+          }
+
+          alert(soldOutMsg);
+          return;
+        }
+
+        const apiData = await response.json();
+        const issuedCode = apiData.coupon?.coupon_code || apiData.ticket_code;
+        if (issuedCode) {
+          serial = issuedCode;
+        }
+        if (apiData.coupon?.issued_at) {
+          issuedAt = String(apiData.coupon.issued_at).replace('T', ' ').slice(0, 16);
+        }
+
+        if (typeof apiData.remaining_count === 'number') {
+          remainingTickets = Math.max(0, apiData.remaining_count);
+          const countEl = document.getElementById('remaining-count');
+          if (countEl) countEl.textContent = remainingTickets;
+        }
+
+        currentTicketData = { serial, issuedAt };
+
+        const serialEl = document.getElementById('ticket-serial');
+        const dateEl = document.getElementById('ticket-date');
+        const barcodeTextEl = document.getElementById('barcode-text');
+        if (serialEl) serialEl.textContent = serial;
+        if (dateEl) dateEl.textContent = issuedAt;
+        if (barcodeTextEl) barcodeTextEl.textContent = serial;
+        if (typeof renderBarcodeSVG === 'function') {
+          renderBarcodeSVG(serial);
+        }
+
+        if (queuePanel) queuePanel.classList.add('hidden');
+        if (entryBox) entryBox.classList.remove('hidden');
+        if (modalEl) modalEl.classList.remove('hidden');
+
+        // 방금 발급으로 잔여가 0이 된 경우, 다음 클릭부터는 종료 상태로 전환
+        if (remainingTickets <= 0 && typeof applySoldOutState === 'function') {
+          applySoldOutState('선착순 쿠폰이 모두 소진되었습니다. 이벤트가 종료되었습니다.');
+        }
+      } catch (error) {
+        console.error('쿠폰 최종 발급 중 오류 발생:', error);
+        if (modalEl) modalEl.classList.add('hidden');
+        if (queuePanel) queuePanel.classList.add('hidden');
+        if (entryBox) entryBox.classList.remove('hidden');
+        alert('서버 연결 중 오류가 발생했습니다.');
+      } finally {
+        isFinalizingTicket = false;
+        isQueueCompleting = false;
+        isIssuing = false;
+      }
+    }
+
+    function resetQueueToEntryBox() {
+      const queuePanel = document.getElementById('queue-panel');
+      const entryBox = document.getElementById('entry-action-box');
+      if (queuePanel) queuePanel.classList.add('hidden');
+      if (entryBox) entryBox.classList.remove('hidden');
+      isIssuing = false;
+    }
+
+    /**
+     * 티켓 모달 닫기
+     */
+    function closeTicketModal() {
+      document.getElementById('ticket-modal').classList.add('hidden');
+      document.getElementById('toast-msg').classList.add('opacity-0');
+    }
+
+    /**
+     * HTML5 Canvas를 이용한 티켓 PNG 이미지 생성 및 다운로드
+     */
+    function downloadTicketImage() {
+      try {
+        const canvas = document.getElementById('ticket-canvas');
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#09090B';
+        ctx.fillRect(0, 0, 600, 820);
+
+        ctx.fillStyle = '#121318';
+        roundRect(ctx, 40, 40, 520, 740, 32, true, false);
+
+        ctx.fillStyle = '#CCFF00';
+        roundRectTop(ctx, 40, 40, 520, 150, 32);
+
+        ctx.fillStyle = '#09090B';
+        ctx.font = 'italic 900 18px Montserrat, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('RUSH PASS', 76, 95);
+
+        ctx.font = '900 32px Pretendard, sans-serif';
+        ctx.fillText('VIP 1일 무료 이용권', 76, 145);
+
+        const rows = [
+          { label: '이벤트 혜택', value: '헬스 1일권 + 인바디 측정', highlight: false },
+          { label: '티켓 번호', value: currentTicketData.serial, highlight: true },
+          { label: '발급 일시', value: currentTicketData.issuedAt, highlight: false }
+        ];
+
+        let startY = 260;
+        rows.forEach((row, idx) => {
+          ctx.fillStyle = '#A1A1AA';
+          ctx.font = '500 20px Pretendard, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(row.label, 76, startY);
+
+          ctx.fillStyle = row.highlight ? '#CCFF00' : '#FFFFFF';
+          ctx.font = '700 22px Pretendard, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(row.value, 524, startY);
+
+          if (idx < rows.length - 1) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(76, startY + 28);
+            ctx.lineTo(524, startY + 28);
+            ctx.stroke();
+          }
+          startY += 80;
+        });
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(65, 510);
+        ctx.lineTo(535, 510);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#09090B';
+        ctx.beginPath();
+        ctx.arc(40, 510, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(560, 510, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        roundRect(ctx, 76, 550, 448, 125, 16, true, false);
+
+        let bx = 105;
+        for (let i = 0; i < 48; i++) {
+          const code = currentTicketData.serial.charCodeAt(i % currentTicketData.serial.length);
+          const bw = ((code + i * 7) % 4) + 2;
+          const bgap = ((code + i * 3) % 4) + 3;
+          if (bx + bw > 495) break;
+          ctx.fillStyle = '#09090B';
+          ctx.fillRect(bx, 568, bw, 65);
+          bx += bw + bgap;
+        }
+
+        ctx.fillStyle = '#09090B';
+        ctx.font = '700 18px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(currentTicketData.serial, 300, 658);
+
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '400 16px Pretendard, sans-serif';
+        ctx.fillText('인포데스크에 본 티켓 이미지를 제시해 주세요. (발급 후 7일 이내 사용)', 300, 725);
+
+        const link = document.createElement('a');
+        link.download = `RUSHPASS-TICKET-${currentTicketData.serial}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        const toast = document.getElementById('toast-msg');
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 3000);
+
+      } catch (err) {
+        console.error('이미지 저장 실패:', err);
+      }
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    function roundRectTop(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height);
+      ctx.lineTo(x, y + height);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  </script>
+</body>
+</html>

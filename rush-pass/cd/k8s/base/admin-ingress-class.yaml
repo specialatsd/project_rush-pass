@@ -1,0 +1,14 @@
+# 관리자용 ALB 규칙(alb-admin)에 붙이는 이름표
+# 기본 클래스(is-default-class)는 손님용 alb 하나만 둔다
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb-admin
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: alb-admin

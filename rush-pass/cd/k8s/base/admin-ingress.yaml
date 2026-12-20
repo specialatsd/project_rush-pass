@@ -1,0 +1,25 @@
+# 관리자용 ALB를 만들고 admin-web으로 연결한다 (손님용 public-alb와 별개 ALB)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: admin-alb
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+  labels:
+    app.kubernetes.io/part-of: rush-pass
+spec:
+  # 관리자용 규칙(IP 제한)을 쓰도록 이름표를 직접 고른다
+  ingressClassName: alb-admin
+
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-web-service
+                port:
+                  number: 8080

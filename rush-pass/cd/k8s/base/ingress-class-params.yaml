@@ -1,0 +1,13 @@
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: alb
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  scheme: internet-facing
+  certificateARNs:
+    - "arn:aws:acm:ap-southeast-1:<AWS_ACCOUNT_ID>:certificate/<PUBLIC_CERT_ID>"
+  namespaceSelector:
+    matchLabels:
+      environment: dev

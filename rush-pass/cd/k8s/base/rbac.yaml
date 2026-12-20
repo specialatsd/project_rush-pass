@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: was-sa
+  namespace: rush-pass
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: was-k8s-manager-role
+  namespace: rush-pass
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+
+rules:
+  # Pod 목록/상태, 로그, 이벤트 조회 및 Pod 삭제(Kill)
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Deployment 조회 및 수동 레플리카 조정
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # HPA 조회, 생성/수정(ON), 삭제(OFF)
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Pod별 CPU/메모리 사용량 조회 (metrics-server)
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: was-k8s-manager-binding
+  namespace: rush-pass
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+subjects:
+  - kind: ServiceAccount
+    name: was-sa
+    namespace: rush-pass
+roleRef:
+  kind: Role
+  name: was-k8s-manager-role
+  apiGroup: rbac.authorization.k8s.io

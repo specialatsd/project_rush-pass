@@ -1,0 +1,121 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="K8s 구성도" name="K8s 구성도">
+    <mxGraphModel dx="1400" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;쿠버네티스 구성도 (EKS 클러스터 안)&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontSize=20;" vertex="1" parent="1">
+          <mxGeometry x="40" y="12" width="600" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="&lt;b&gt;일반 사용자&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="75" y="55" width="30" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;b&gt;관리자&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="75" y="145" width="30" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="alb1" value="&lt;b&gt;ALB ① public-alb&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Ingress를 보고 Auto Mode가 생성&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="200" y="60" width="330" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="alb2" value="&lt;b&gt;ALB ② admin-alb&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Ingress를 보고 Auto Mode가 생성&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="560" y="60" width="330" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="git" value="&lt;b&gt;GitHub rush_pass_cd&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;매니페스트 (CI가 이미지 태그 갱신)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="60" width="430" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster" value="&lt;b&gt;EKS 클러스터 (Auto Mode)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#9673a6;strokeWidth=2;fontSize=13;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="170" y="140" width="1390" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_note" value="워크로드 영역 · Control Plane은 AWS 관리" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#555555;align=right;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="143" width="290" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_app" value="&lt;b&gt;Namespace rush-pass&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#6c8ebf;dashed=1;fillColor=#fcfdff;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="185" y="170" width="740" height="675" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_argo" value="&lt;b&gt;Namespace argocd&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#e6873c;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="960" y="170" width="585" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_sys" value="&lt;b&gt;Namespace kube-system&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#999999;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="960" y="400" width="585" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_mon" value="&lt;b&gt;Namespace monitoring&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#e6873c;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="960" y="540" width="585" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ing1" value="&lt;b&gt;Ingress public-alb&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;IngressClass alb · HTTPS 인증서&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="200" y="205" width="330" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="ing2" value="&lt;b&gt;Ingress admin-alb&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;IngressClass alb-admin · 허용 IP&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="560" y="205" width="330" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_web" value="&lt;b&gt;Deployment web&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;replicas 2 · HPA 2~10 · PDB&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;req 100m/128Mi&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="200" y="335" width="330" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_adm" value="&lt;b&gt;Deployment admin-web&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;replicas 2 · HPA·PDB 없음&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;req 50m/64Mi&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="560" y="335" width="330" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_was" value="&lt;b&gt;Deployment was&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;replicas 2 · HPA 2~10 · PDB&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;req 100m/128Mi&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="380" y="510" width="330" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="conf" value="&lt;b&gt;설정 · 권한&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Secret rds-secret (DB 접속)&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;SA was-sa · Role (Pod·HPA 제어)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="560" y="690" width="330" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="argo" value="&lt;b&gt;Argo CD&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Git 기준으로 자동 배포&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;rush-pass: 자동 Sync · selfHeal&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;monitoring: 수동 Sync&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2e6;strokeColor=#e6873c;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="980" y="200" width="545" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="msrv" value="&lt;b&gt;metrics-server ×2&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;CPU·메모리 수집 → HPA&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="980" y="430" width="545" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="prom" value="&lt;b&gt;Prometheus&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Pod 지표 · :9090 · 보관 3일&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;operator · kube-state-metrics&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2e6;strokeColor=#e6873c;dashed=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="980" y="575" width="545" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="rds" value="&lt;b&gt;RDS MySQL&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;8.0&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="700" width="110" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;범례&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;점선 박스: Auto Mode가 만드는 AWS 리소스&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;색: 파랑=web · 초록=admin · 보라=was&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="960" y="740" width="585" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="u_alb1" value="HTTPS" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#6c8ebf;exitX=1;exitY=0.33;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="alb1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u_alb2" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#82b366;exitX=1;exitY=0.33;entryX=0;entryY=0.5;" edge="1" parent="1" source="admin" target="alb2">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="130" y="130" /><mxPoint x="545" y="130" /><mxPoint x="545" y="90" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="i1_alb1" value="ALB 생성" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#6c8ebf;dashed=1;exitX=0.9;exitY=0;entryX=0.9;entryY=1;" edge="1" parent="1" source="ing1" target="alb1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="i2_alb2" value="ALB 생성" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#82b366;dashed=1;exitX=0.9;exitY=0;entryX=0.9;entryY=1;" edge="1" parent="1" source="ing2" target="alb2">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="i1_d" value="web-service :80" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#6c8ebf;" edge="1" parent="1" source="ing1" target="dep_web">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="i2_d" value="admin-web-service :8080" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#82b366;" edge="1" parent="1" source="ing2" target="dep_adm">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="w_was" value="was-service :8000 (/api/*)" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#9673a6;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="dep_web" target="dep_was">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="a_was" value="was-service :8000 (/api/*)" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#9673a6;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="1" source="dep_adm" target="dep_was">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="conf_was" value="envFrom · API" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#d6b656;dashed=1;exitX=0.3;exitY=0;entryX=0.8;entryY=1;" edge="1" parent="1" source="conf" target="dep_was">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="was_rds" value="3306" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#d6b656;exitX=0;exitY=0.8;entryX=1;entryY=0.5;" edge="1" parent="1" source="dep_was" target="rds">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="was_prom" value=":9090 조회" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#e6873c;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="dep_was" target="prom">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="ms_was" value="" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#999999;dashed=1;exitX=0;exitY=0.5;entryX=1;entryY=0.44;" edge="1" parent="1" source="msrv" target="ns_app">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="argo_ns" value="배포" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#e6873c;exitX=0;exitY=0.5;entryX=1;entryY=0.17;" edge="1" parent="1" source="argo" target="ns_app">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="argo_git" value="감지" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=2;fontSize=12;strokeColor=#666666;exitX=0.5;exitY=0;entryX=0.28;entryY=1;" edge="1" parent="1" source="argo" target="git">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,91 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="CI/CD 파이프라인" name="CI/CD 파이프라인">
+    <mxGraphModel dx="1400" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;CI/CD 파이프라인 (변경된 앱만 감지 · 빌드 · 배포)&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontSize=20;" vertex="1" parent="1">
+          <mxGeometry x="40" y="12" width="580" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="범례:  초록 = 이번에 빌드·배포되는 앱   ·   회색 점선 = 건너뛰는 앱 (변경 없음)   ·   예시: admin-web만 수정한 경우" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#555555;align=right;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="14" width="900" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="dev" value="&lt;b&gt;개발자&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="60" y="205" width="30" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" value="&lt;b&gt;① rush_pass_ci&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;apps/web · was · admin-web&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;main에 push&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="150" y="200" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ci" value="&lt;b&gt;GitHub Actions  (rush_pass_ci / ci.yml)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#6c8ebf;dashed=1;fontSize=14;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="380" y="110" width="790" height="465" as="geometry" />
+        </mxCell>
+        <mxCell id="validate" value="&lt;b&gt;② validate&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Terraform·컨테이너&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;검증&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="400" y="200" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="changes" value="&lt;b&gt;③ changes&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;앱마다 확인&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;배포된 태그와 apps/&amp;lt;앱&amp;gt; 비교&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="580" y="200" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="&lt;b&gt;참고&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;PR: validate까지만 실행&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;수동 실행: 3개 앱 전부 재빌드&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;(workflow_dispatch)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="400" y="380" width="370" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="matrix" value="&lt;b&gt;④ build-and-push  (바뀐 앱만 병렬 · matrix)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;strokeColor=#82b366;fontSize=13;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="810" y="140" width="345" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="b_web" value="&lt;b&gt;web  ·  SKIP&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;변경 없음&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="825" y="180" width="315" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="b_was" value="&lt;b&gt;was  ·  SKIP&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;변경 없음&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="825" y="262" width="315" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="b_adm" value="&lt;b&gt;admin-web  ·  BUILD&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;이미지 빌드 → ECR push (OIDC)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="825" y="344" width="315" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="updcd" value="&lt;b&gt;⑤ update-cd&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;바뀐 앱 태그만 kustomize로 갱신&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;deploy(dev): &amp;lt;SHA12&amp;gt; (admin-web)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="810" y="470" width="345" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;web · was · admin-web&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;태그: 커밋 SHA 12자 · dev-latest&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3f8ff;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="185" width="320" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cdrepo" value="&lt;b&gt;⑥ rush_pass_cd&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;k8s/overlays/dev/kustomization.yaml&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;바뀐 앱의 newTag만 변경&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="467" width="320" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="argo" value="&lt;b&gt;⑦ Argo CD&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;변경 감지 → 자동 Sync (rush-pass)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2e6;strokeColor=#e6873c;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="640" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="eks" value="&lt;b&gt;⑧ EKS 롤링 업데이트&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;바뀐 Deployment(admin-web)만 새 Pod로 교체&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;ECR에서 새 이미지 pull&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="800" y="625" width="340" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="key" value="&lt;b&gt;핵심 (①→⑧ 순서로 읽기)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;web / admin-web / was 는 한 번에 같이 빌드되지 않고, 수정된 앱만 각각 빌드·배포&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;예) admin-web만 수정 → admin-web만 교체, web·was Pod는 재시작 없음&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;비교 기준: cd 저장소에 현재 배포된 태그 (앞선 실행이 취소돼도 놓치지 않음)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="630" width="720" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="push" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#666666;" edge="1" parent="1" source="dev" target="repo">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#666666;" edge="1" parent="1" source="repo" target="validate">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#6c8ebf;" edge="1" parent="1" source="validate" target="changes">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#6c8ebf;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" edge="1" parent="1" source="changes" target="matrix">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="성공" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#6c8ebf;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="matrix" target="updcd">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="push" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#6c8ebf;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="matrix" target="ecr">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="push" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#666666;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="updcd" target="cdrepo">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="감지" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#e6873c;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cdrepo" target="argo">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="Sync" style="html=1;labelBackgroundColor=#ffffff;endArrow=block;strokeWidth=3;fontSize=13;strokeColor=#9673a6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="argo" target="eks">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

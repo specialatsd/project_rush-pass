@@ -1,0 +1,430 @@
+# workflow 이름 
+name: Application CI
+
+# 트리거, 이벤트 발동 
+on:
+  # pr, push 해당 
+  pull_request:
+    branches: [main]    # 브런치 main 한정 
+    # 변화된 위치 제한 (apps:컨텐츠, infra:인프라변경, scripts/ci/ 스크립트 변경, ci.yml 변경)
+    paths:
+      - "apps/**"
+      - "infra/**"
+      - "scripts/ci/**"
+      - ".github/workflows/ci.yml"
+  push:
+    branches: [main]    # 브런치 main 한정 
+    paths:
+      - "apps/**"
+      - "infra/**"
+      - "scripts/ci/**"
+      - ".github/workflows/ci.yml"
+  # gitaction에서 수동으로 실행하는 것을 허용함. 
+  workflow_dispatch:
+
+# workflow 중복 실행 제어 
+concurrency:
+  # 동일한 git ref 값을 기준으로 실행 구성 대상  
+  group: application-ci-${{ github.ref }}
+  # 이전 실행이 진행중인데 신규 진입 -> 취소 
+  cancel-in-progress: true
+
+# 잡
+jobs:
+  # 검증 
+  validate:
+    name: Validate source and infrastructure
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # CI서버에 소스 다운로드 
+      - name: Checkout tf-k8s-ci
+        uses: actions/checkout@v7
+
+      # CI서버에 테라폼 설치 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      # validate.sh 실행하여 검증 시작 
+      - name: Validate Terraform and application containers
+        run: bash scripts/ci/linux/validate.sh
+
+  # 바뀐 앱 찾기 (바뀐 앱만 빌드·배포해서, admin-web만 고쳤을 때 web·was Pod가 재시작되지 않게 한다)
+  # 기준: 앱마다 "cd 저장소에 지금 배포된 태그(= 커밋 SHA 12자)" 이후로 apps/<앱> 폴더가 바뀌었는가
+  #  - 직전 push가 아니라 '실제 배포된 버전'과 비교하므로, 앞선 실행이 취소돼도(concurrency) 바뀐 앱을 놓치지 않는다
+  #  - 수동 실행(workflow_dispatch)은 3개 모두 다시 빌드한다 (강제 재배포용)
+  changes:
+    name: Detect changed apps
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    # 다음 잡에 넘길 값: apps = ["web","admin-web"] 같은 JSON 목록, any = 하나라도 바뀌었나
+    outputs:
+      apps: ${{ steps.detect.outputs.apps }}
+      any: ${{ steps.detect.outputs.any }}
+
+    steps:
+      # 과거 커밋(배포된 태그)과 비교해야 하므로 전체 이력을 받는다
+      - name: Checkout tf-k8s-ci (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # 지금 배포된 태그를 읽으려고 cd 저장소도 받는다
+      - name: Checkout tf-k8s-cd
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.CD_REPOSITORY }}
+          token: ${{ secrets.CD_REPOSITORY_TOKEN }}
+          ref: main
+          path: tf-k8s-cd
+
+      - name: Find apps to build
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          KUSTOMIZATION="tf-k8s-cd/k8s/overlays/dev/kustomization.yaml"
+          CHANGED=()
+
+          # 전체 앱 목록 (폴더 이름 = ECR 이름 = matrix 값)
+          for APP in web was admin-web; do
+            # web -> WEB_IMAGE, admin-web -> ADMIN_WEB_IMAGE
+            IMAGE_NAME="$(echo "$APP" | tr 'a-z-' 'A-Z_')_IMAGE"
+
+            # overlays/dev의 images 목록에서 이 앱의 newTag 값을 꺼낸다
+            DEPLOYED_TAG="$(awk -v name="$IMAGE_NAME" '
+              $0 ~ "- name: " name "$" { found = 1; next }
+              found && /newTag:/ { print $2; exit }
+              found && /- name:/ { exit }
+            ' "$KUSTOMIZATION")"
+
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              REASON="수동 실행"
+            elif [ -z "$DEPLOYED_TAG" ] || ! git rev-parse --verify --quiet "${DEPLOYED_TAG}^{commit}" > /dev/null; then
+              REASON="배포된 태그(${DEPLOYED_TAG:-없음})를 이력에서 찾지 못함"
+            elif ! git diff --quiet "$DEPLOYED_TAG" HEAD -- "apps/$APP"; then
+              REASON="${DEPLOYED_TAG} 이후 apps/${APP} 변경"
+            else
+              echo "[SKIP] ${APP}: ${DEPLOYED_TAG} 이후 변경 없음"
+              continue
+            fi
+
+            echo "[BUILD] ${APP}: ${REASON}"
+            CHANGED+=("$APP")
+          done
+
+          if [ "${#CHANGED[@]}" -eq 0 ]; then
+            APPS_JSON="[]"
+            ANY="false"
+          else
+            APPS_JSON="$(printf '%s\n' "${CHANGED[@]}" | jq -R . | jq -cs .)"
+            ANY="true"
+          fi
+
+          echo "apps=${APPS_JSON}" >> "$GITHUB_OUTPUT"
+          echo "any=${ANY}" >> "$GITHUB_OUTPUT"
+          echo "## 빌드 대상: ${APPS_JSON}" >> "$GITHUB_STEP_SUMMARY"
+
+  # 빌드->푸시 (ECR:로그인, 푸시->OIDC 토큰 발행) (바뀐 앱만 각각 진행 -> 병렬처리 -> matrix 기능 활용)
+  build-and-push:
+    # Build and push web, Build and push was 2개의 작업이 네이밍
+    name: Build and push ${{ matrix.app }}
+    # 사전에 반드시 validate 완결되어야 하고(성공), 바뀐 앱 목록이 필요하다
+    needs: [validate, changes]
+
+    # pr는 대상 아님. push 혹은 사이트에 버튼(수동). 바뀐 앱이 없으면 건너뜀
+    if: github.event_name != 'pull_request' && needs.changes.outputs.any == 'true'
+
+    runs-on: ubuntu-latest
+    # 필요한 권한 
+    permissions:
+      # 소스코드를 읽을 수 있는 권한 
+      contents: read
+      # GitHub OIDC 토큰 발급 요청 권한 -> AWS IAM ROLE에 임시 자격 증명 발급 가지고 있어야함
+      id-token: write
+
+    # 전략 (병렬 처리에 대한 전략) 
+    strategy:
+      # 둘중 하나가 실패해도 다른 잡은 취소 X
+      fail-fast: false
+      # 병렬 작업 정의: changes 잡이 찾은 앱만 (전체 목록은 web, was, admin-web)
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+
+    steps:
+      # ci 소스코드 다운로드 
+      - name: Checkout tf-k8s-ci
+        uses: actions/checkout@v7
+
+      # github 저장소 변수 검증
+      - name: Check required GitHub variables
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+          ECR_WAS_REPOSITORY: ${{ vars.ECR_WAS_REPOSITORY }}
+          ECR_ADMIN_WEB_REPOSITORY: ${{ vars.ECR_ADMIN_WEB_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          for variable_name in AWS_REGION AWS_ROLE_ARN ECR_WEB_REPOSITORY ECR_WAS_REPOSITORY ECR_ADMIN_WEB_REPOSITORY; do
+            if [ -z "${!variable_name:-}" ]; then
+              echo "[ERROR] GitHub Repository variable가 없습니다: ${variable_name}" >&2
+              exit 1
+            fi
+          done
+
+      # OIDC AWS 인증 진행
+      - name: Configure temporary AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: tf-k8s-ci-${{ github.run_id }}-${{ matrix.app }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # ECR 로그인 
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 이미지 이름, 태그 등 메타 정보 세팅 
+      - name: Set image metadata
+        id: image
+        env:
+          APP_NAME: ${{ matrix.app }}
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+          ECR_WAS_REPOSITORY: ${{ vars.ECR_WAS_REPOSITORY }}
+          ECR_ADMIN_WEB_REPOSITORY: ${{ vars.ECR_ADMIN_WEB_REPOSITORY }}
+        run: |
+          set -euo pipefail
+
+          IMAGE_TAG="${GITHUB_SHA::12}"
+
+          case "$APP_NAME" in
+            web) REPOSITORY="$ECR_WEB_REPOSITORY" ;;
+            was) REPOSITORY="$ECR_WAS_REPOSITORY" ;;
+            admin-web) REPOSITORY="$ECR_ADMIN_WEB_REPOSITORY" ;;
+            *)
+              echo "[ERROR] 지원하지 않는 앱입니다: $APP_NAME" >&2
+              exit 1
+              ;;
+          esac
+
+          IMAGE_URI="${ECR_REGISTRY}/${REPOSITORY}"
+
+          echo "tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
+          echo "sha_image=${IMAGE_URI}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "latest_image=${IMAGE_URI}:dev-latest" >> "$GITHUB_OUTPUT"
+
+      # 이미지 빌드 환경 구성 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # 이미지 빌드 앤 푸시
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./apps/${{ matrix.app }}
+          file: ./apps/${{ matrix.app }}/Dockerfile
+          push: true
+          # sha_image : 배포 버전 식별
+          # latest_image : 최신 개발 이미지 조회
+          tags: |
+            ${{ steps.image.outputs.sha_image }}
+            ${{ steps.image.outputs.latest_image }}
+          # 버전 : github.sha(c) 사용 -> 실행될때마다 값이 달라짐 -> argo cd가 체크할때 체크포인트 
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.image.outputs.tag }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+          provenance: mode=max
+          sbom: true
+
+      # ECR 업로드된 이미지 검증 
+      - name: Verify image in ECR
+        env:
+          APP_NAME: ${{ matrix.app }}
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+          ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+          ECR_WAS_REPOSITORY: ${{ vars.ECR_WAS_REPOSITORY }}
+          ECR_ADMIN_WEB_REPOSITORY: ${{ vars.ECR_ADMIN_WEB_REPOSITORY }}
+        run: |
+          set -euo pipefail
+
+          case "$APP_NAME" in
+            web) REPOSITORY="$ECR_WEB_REPOSITORY" ;;
+            was) REPOSITORY="$ECR_WAS_REPOSITORY" ;;
+            admin-web) REPOSITORY="$ECR_ADMIN_WEB_REPOSITORY" ;;
+          esac
+
+          aws ecr describe-images \
+            --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "${{ vars.AWS_REGION }}" \
+            --query 'imageDetails[0].{Digest:imageDigest,PushedAt:imagePushedAt,Tags:imageTags}'
+
+      # 본 작업 전체 요약
+      - name: Write job summary
+        run: |
+          {
+            echo "## ${{ matrix.app }} CI 완료"
+            echo
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Image: \`${{ steps.image.outputs.sha_image }}\`"
+            echo "- Moving tag: \`${{ steps.image.outputs.latest_image }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+  
+  # cd의 원격저장소 kustom....yml의 기술된 web/was 이미지의 태그값 업데이트 
+  # cd가 준비된후에 해당 잡을 활성화 (이전에는 주석처리) 
+  update-cd:
+    name: Update tf-k8s-cd image tags
+    needs: [changes, build-and-push]
+
+    if: github.event_name != 'pull_request' && needs.changes.outputs.any == 'true'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check CD settings
+        env:
+          CD_REPOSITORY: ${{ vars.CD_REPOSITORY }}
+          CD_REPOSITORY_TOKEN: ${{ secrets.CD_REPOSITORY_TOKEN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+          ECR_WAS_REPOSITORY: ${{ vars.ECR_WAS_REPOSITORY }}
+          ECR_ADMIN_WEB_REPOSITORY: ${{ vars.ECR_ADMIN_WEB_REPOSITORY }}
+        run: |
+          set -euo pipefail
+
+          for variable_name in \
+            CD_REPOSITORY \
+            CD_REPOSITORY_TOKEN \
+            AWS_REGION \
+            AWS_ROLE_ARN \
+            ECR_WEB_REPOSITORY \
+            ECR_WAS_REPOSITORY \
+            ECR_ADMIN_WEB_REPOSITORY
+          do
+            if [ -z "${!variable_name:-}" ]; then
+              echo "[ERROR] CD 연결 설정이 없습니다: ${variable_name}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Configure temporary AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: tf-k8s-ci-${{ github.run_id }}-update-cd
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Checkout tf-k8s-cd
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.CD_REPOSITORY }}
+          token: ${{ secrets.CD_REPOSITORY_TOKEN }}
+          ref: main
+          path: tf-k8s-cd
+
+      - name: Install Kustomize
+        env:
+          KUSTOMIZE_VERSION: v5.8.1
+        run: |
+          set -euo pipefail
+
+          curl -fsSL \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
+            -o /tmp/kustomize.tar.gz
+
+          tar -xzf /tmp/kustomize.tar.gz -C /tmp
+          sudo install -m 0755 /tmp/kustomize /usr/local/bin/kustomize
+          kustomize version
+
+      - name: Update immutable image tags
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+          ECR_WAS_REPOSITORY: ${{ vars.ECR_WAS_REPOSITORY }}
+          ECR_ADMIN_WEB_REPOSITORY: ${{ vars.ECR_ADMIN_WEB_REPOSITORY }}
+          CHANGED_APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          set -euo pipefail
+
+          IMAGE_TAG="${GITHUB_SHA::12}"
+          AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+
+          WEB_IMAGE="${ECR_REGISTRY}/${ECR_WEB_REPOSITORY}"
+          WAS_IMAGE="${ECR_REGISTRY}/${ECR_WAS_REPOSITORY}"
+          ADMIN_WEB_IMAGE="${ECR_REGISTRY}/${ECR_ADMIN_WEB_REPOSITORY}"
+
+          cd tf-k8s-cd/k8s/overlays/dev
+
+          # 이번에 빌드한 앱의 태그만 바꾼다. 안 바뀐 앱은 기존 태그 그대로 -> Pod 재시작 없음
+          SET_IMAGE_ARGS=()
+          for APP in $(echo "$CHANGED_APPS" | jq -r '.[]'); do
+            case "$APP" in
+              web) SET_IMAGE_ARGS+=("WEB_IMAGE=${WEB_IMAGE}:${IMAGE_TAG}") ;;
+              was) SET_IMAGE_ARGS+=("WAS_IMAGE=${WAS_IMAGE}:${IMAGE_TAG}") ;;
+              admin-web) SET_IMAGE_ARGS+=("ADMIN_WEB_IMAGE=${ADMIN_WEB_IMAGE}:${IMAGE_TAG}") ;;
+              *)
+                echo "[ERROR] 지원하지 않는 앱입니다: $APP" >&2
+                exit 1
+                ;;
+            esac
+          done
+
+          kustomize edit set image "${SET_IMAGE_ARGS[@]}"
+
+          kustomize build . > /tmp/rush-pass.yaml
+          test -s /tmp/rush-pass.yaml
+
+      - name: Commit and push CD change
+        working-directory: tf-k8s-cd
+        env:
+          CHANGED_APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add k8s/overlays/dev/kustomization.yaml
+
+          if git diff --cached --quiet; then
+            echo "CD Manifest에 변경 사항이 없습니다."
+            exit 0
+          fi
+
+          # 예: deploy(dev): 1a2b3c4d5e6f (admin-web)
+          git commit -m "deploy(dev): ${GITHUB_SHA::12} ($(echo "$CHANGED_APPS" | jq -r 'join(", ")'))"
+          git push origin main
+
+      - name: Write CD summary
+        run: |
+          {
+            echo "## CD 저장소 갱신 완료"
+            echo
+            echo "- CD repository: \`${{ vars.CD_REPOSITORY }}\`"
+            echo "- Image tag: \`${GITHUB_SHA::12}\`"
+            echo "- Updated apps: \`${{ needs.changes.outputs.apps }}\` (나머지 앱은 기존 태그 유지)"
+            echo "- Argo CD가 main Branch 변경을 감지해 자동 배포합니다."
+          } >> "${GITHUB_STEP_SUMMARY}"

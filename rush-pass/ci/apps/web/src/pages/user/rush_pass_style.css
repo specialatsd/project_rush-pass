@@ -1,0 +1,28 @@
+/* 커스텀 배경 그리드 패턴 */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+/* 티켓 절취선 효과 */
+.ticket-notch-left,
+.ticket-notch-right {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background-color: #09090B;
+  border-radius: 9999px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+}
+
+.ticket-notch-left {
+  left: -12px;
+}
+
+.ticket-notch-right {
+  right: -12px;
+}

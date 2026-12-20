@@ -1,0 +1,9 @@
+# 이 폴더는 모니터링 추가 리소스(대시보드, 알림 규칙 등) 자리다.
+# git은 빈 폴더를 저장하지 않아서, Argo CD가 경로를 찾을 수 있게 이 파일을 둔다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monitoring-info
+  namespace: monitoring
+data:
+  purpose: "kube-prometheus-stack (Prometheus만 사용). WAS가 prometheus-operated.monitoring:9090으로 조회"

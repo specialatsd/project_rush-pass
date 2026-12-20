@@ -1,0 +1,48 @@
+# kube-prometheus-stack 설정값 (기본값에서 바꿀 것만 적는다)
+# 목적: 관리 화면 그래프용 Prometheus + Pod(컨테이너) 메트릭 수집만 쓴다.
+# WAS는 prometheus-operated.monitoring.svc.cluster.local:9090 으로 조회한다
+# (releaseName kube-prometheus-stack, namespace monitoring이면 이 주소가 자동으로 생긴다).
+
+# 꼭 필요한 것: Prometheus
+prometheus:
+  prometheusSpec:
+    # 데이터 보관 기간 (기본 10일). 시연용이라 짧게
+    retention: 3d
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+# Pod(컨테이너) 메트릭: container_cpu_usage_seconds_total, container_memory_working_set_bytes
+kubelet:
+  enabled: true
+  serviceMonitor:
+    cAdvisor: true
+
+# Deployment·Pod 상태 정보 (작고 유용)
+kubeStateMetrics:
+  enabled: true
+
+# 쓰지 않아서 끄는 것
+alertmanager:
+  enabled: false   # 알림 발송 안 씀
+grafana:
+  enabled: false   # 관리 화면이 Prometheus를 직접 읽음
+nodeExporter:
+  enabled: false   # 노드 자체 지표. WAS 그래프에 안 씀
+defaultRules:
+  create: false    # 기본 알림 규칙. 알림을 안 쓰니 불필요
+
+# EKS Auto Mode에서 AWS가 관리해서 수집할 수 없는 부품 (켜 두면 계속 DOWN으로 보임)
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false

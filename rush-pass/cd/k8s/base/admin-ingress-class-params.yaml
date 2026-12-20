@@ -1,0 +1,19 @@
+# 관리자용 ALB의 공통 규칙. 손님용(alb)과 분리해 이 ALB에만 IP 제한을 건다
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: alb-admin
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  scheme: internet-facing
+  certificateARNs:
+    - "arn:aws:acm:ap-southeast-1:<AWS_ACCOUNT_ID>:certificate/<ADMIN_CERT_ID>"
+  namespaceSelector:
+    matchLabels:
+      environment: dev
+
+  # 이 ALB에 들어올 수 있는 IP 목록 (/32 = IP 딱 하나)
+  # 다른 장소(촬영 장소 등)에서 접속하려면 그 공인 IP를 한 줄씩 추가한다
+  inboundCIDRs:
+    - 203.0.113.10/32

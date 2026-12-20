@@ -1,0 +1,16 @@
+# ───────────────────────────
+# 우선순위 설정 변수값
+# ───────────────────────────
+aws_region   = "ap-southeast-1"
+environment  = "dev"
+project_name = "rush-pass-eks-auto"
+
+# OIDC 관련 
+github_owner_id         = "<GITHUB_OWNER_ID>"    # 보안유지
+github_ci_repository_id = "<GITHUB_REPOSITORY_ID>"   # 보안유지
+github_owner            = "<GITHUB_OWNER>"    # 깃 소유주
+github_ci_repository    = "rush_pass_ci" # 저장소명
+github_ci_branch        = "main"         # 대상 브런치 
+# 발급한 값을 상태 관리 1회 발급 이후 발급 요청하면 오류가남(공급함) 
+create_github_oidc_provider = false # 1회 발급하면, false로 수정함.
+enable_github_actions_ci    = true 
